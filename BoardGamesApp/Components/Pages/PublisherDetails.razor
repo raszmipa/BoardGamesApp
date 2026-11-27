@@ -1,0 +1,141 @@
+﻿@page "/publishers/{Id:int}"
+@inject IPublisherRepository PublisherRepository
+@inject IBoardGameRepository GameRepository
+
+<PageTitle>Szczegóły wydawcy</PageTitle>
+
+@if (publisher == null)
+{
+    <p>Ładowanie danych...</p>
+}
+else
+{
+    <h1>@publisher.Name</h1>
+    <p><strong>Kraj:</strong> @publisher.Country</p>
+    <p><strong>Rok założenia:</strong> @publisher.FoundedYear</p>
+    <p><strong>Strona WWW:</strong> @publisher.Website</p>
+    <p><strong>Opis:</strong> @publisher.Description</p>
+
+    <hr />
+
+    <h3>Gry planszowe wydawcy</h3>
+
+    @if (publisherGames.Count == 0)
+    {
+        <p>Ten wydawca nie ma jeszcze przypisanych gier.</p>
+    }
+    else
+    {
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>Tytuł</th>
+                    <th>Mechanika</th>
+                    <th>Rok wydania</th>
+                    <th>Ocena</th>
+                    <th>Akcje</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var game in publisherGames)
+                {
+                    <tr>
+                        <td>@game.Title</td>
+                        <td>@game.Mechanic</td>
+                        <td>@game.ReleaseYear</td>
+                        <td>@game.Rating</td>
+                        <td>
+                            <button class="btn btn-danger btn-sm" @onclick="() => RemoveGame(game)">
+                                Usuń z listy
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+
+    <hr />
+
+    <h3>Przypisz grę do wydawcy</h3>
+
+    @if (availableGames.Count == 0)
+    {
+        <p>Brak wolnych gier, które można przypisać.</p>
+    }
+    else
+    {
+        <div class="mb-3">
+            <label class="form-label">Wybierz grę</label>
+            <select class="form-select" @bind="selectedGameId">
+                <option value="0">-- Wybierz grę --</option>
+                @foreach (var game in availableGames)
+                {
+                    <option value="@game.Id">
+                        @game.Title (@game.ReleaseYear)
+                    </option>
+                }
+            </select>
+        </div>
+
+        <button class="btn btn-primary" @onclick="AddGame" disabled="@(selectedGameId == 0)">
+            Przypisz grę
+        </button>
+    }
+}
+
+<div class="mt-4">
+    <a href="/publishers" class="btn btn-secondary">
+        Powrót do listy wydawców
+    </a>
+</div>
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private Publisher? publisher;
+    private List<BoardGame> allGames = new();
+    private List<BoardGame> publisherGames = new();
+    private List<BoardGame> availableGames = new();
+    private int selectedGameId;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await LoadData();
+    }
+
+    private async Task LoadData()
+    {
+        publisher = await PublisherRepository.GetByIdAsync(Id);
+        if (publisher == null)
+        {
+            return;
+        }
+
+        allGames = await GameRepository.GetAllAsync();
+        publisherGames = allGames.Where(g => g.PublisherId == Id).ToList();
+        availableGames = allGames.Where(g => g.PublisherId == null).ToList();
+    }
+
+    private async Task AddGame()
+    {
+        var game = allGames.FirstOrDefault(g => g.Id == selectedGameId);
+        if (game == null)
+        {
+            return;
+        }
+
+        game.PublisherId = Id;
+        await GameRepository.UpdateAsync(game);
+        selectedGameId = 0;
+        await LoadData();
+    }
+
+    private async Task RemoveGame(BoardGame game)
+    {
+        game.PublisherId = null;
+        await GameRepository.UpdateAsync(game);
+        await LoadData();
+    }
+}

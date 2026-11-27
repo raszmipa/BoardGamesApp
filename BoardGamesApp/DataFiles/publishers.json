@@ -1,0 +1,34 @@
+[
+  {
+    "Id": 1,
+    "Name": "FryxGames",
+    "Country": "Szwecja",
+    "FoundedYear": 2011,
+    "Website": "https://www.fryxgames.se",
+    "Description": "Rodzinne wydawnictwo znane przede wszystkim z serii Terraformacja Marsa."
+  },
+  {
+    "Id": 2,
+    "Name": "Feuerland Spiele",
+    "Country": "Niemcy",
+    "FoundedYear": 2012,
+    "Website": "https://www.feuerland-spiele.de",
+    "Description": "Wydawca ci\u0119\u017Ckich gier euro o g\u0142\u0119bokiej strategii i asymetrycznych frakcjach."
+  },
+  {
+    "Id": 3,
+    "Name": "Dire Wolf",
+    "Country": "USA",
+    "FoundedYear": 2010,
+    "Website": "https://www.direwolfdigital.com",
+    "Description": "Studio tworz\u0105ce hybrydowe gry planszowe z mechanik\u0105 budowania talii."
+  },
+  {
+    "Id": 4,
+    "Name": "Rio Grande Games",
+    "Country": "USA",
+    "FoundedYear": 1998,
+    "Website": "https://www.riograndegames.com",
+    "Description": "Klasyczny wydawca gier karcianych i ekonomicznych buduj\u0105cych silniczki."
+  }
+]

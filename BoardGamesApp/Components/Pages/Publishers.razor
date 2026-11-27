@@ -1,0 +1,195 @@
+﻿@page "/publishers"
+@inject IPublisherRepository Repository
+
+<PageTitle>Wydawcy</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>Wydawcy gier planszowych</h1>
+    <a href="/" class="btn btn-secondary">
+        Powrót na stronę główną
+    </a>
+</div>
+
+<h3>@(isEditing ? "Edytuj wydawcę" : "Dodaj nowego wydawcę")</h3>
+
+<EditForm Model="newPublisher" OnValidSubmit="SavePublisher">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="mb-3">
+        <label class="form-label">Nazwa wydawcy</label>
+        <InputText class="form-control" @bind-Value="newPublisher.Name" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Kraj</label>
+        <InputText class="form-control" @bind-Value="newPublisher.Country" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Rok założenia</label>
+        <InputNumber class="form-control" @bind-Value="newPublisher.FoundedYear" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Strona WWW</label>
+        <InputText class="form-control" @bind-Value="newPublisher.Website" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Opis</label>
+        <InputTextArea class="form-control" @bind-Value="newPublisher.Description" />
+    </div>
+
+    <button type="submit" class="btn btn-primary">
+        @(isEditing ? "Zapisz zmiany" : "Dodaj wydawcę")
+    </button>
+
+    @if (isEditing)
+    {
+        <button type="button" class="btn btn-secondary ms-2" @onclick="CancelEdit">
+            Anuluj
+        </button>
+    }
+</EditForm>
+
+<hr />
+
+<h3>Lista wydawców</h3>
+
+@if (publishers == null)
+{
+    <p>Ładowanie danych...</p>
+}
+else if (publishers.Count == 0)
+{
+    <p>Brak wydawców w bazie danych.</p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Nazwa</th>
+                <th>Kraj</th>
+                <th>Rok założenia</th>
+                <th>Liczba gier</th>
+                <th>Akcje</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var publisher in publishers)
+            {
+                <tr>
+                    <td>
+                        <a href="@($"/publishers/{publisher.Id}")">
+                            @publisher.Name
+                        </a>
+                    </td>
+                    <td>@publisher.Country</td>
+                    <td>@publisher.FoundedYear</td>
+                    <td>@(publisher.BoardGames?.Count ?? 0)</td>
+                    <td>
+                        <button class="btn btn-warning btn-sm" @onclick="() => EditPublisher(publisher)">
+                            Edytuj
+                        </button>
+
+                        @if (publisherIdToDelete == publisher.Id)
+                        {
+                            <span class="ms-2">Usunąć?</span>
+                            <button class="btn btn-danger btn-sm ms-1" @onclick="() => ConfirmDelete(publisher.Id)">
+                                Tak
+                            </button>
+                            <button class="btn btn-secondary btn-sm ms-1" @onclick="CancelDelete">
+                                Nie
+                            </button>
+                        }
+                        else
+                        {
+                            <button class="btn btn-danger btn-sm ms-1" @onclick="() => AskDelete(publisher.Id)">
+                                Usuń
+                            </button>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<Publisher>? publishers;
+    private Publisher newPublisher = new();
+    private bool isEditing = false;
+    private int? publisherIdToDelete = null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadPublishers();
+    }
+
+    private async Task LoadPublishers()
+    {
+        publishers = await Repository.GetAllAsync();
+    }
+
+    private async Task SavePublisher()
+    {
+        if (isEditing)
+        {
+            await Repository.UpdateAsync(newPublisher);
+        }
+        else
+        {
+            await Repository.AddAsync(newPublisher);
+        }
+
+        newPublisher = new Publisher();
+        isEditing = false;
+        await LoadPublishers();
+    }
+
+    private void EditPublisher(Publisher publisher)
+    {
+        newPublisher = new Publisher
+        {
+            Id = publisher.Id,
+            Name = publisher.Name,
+            Country = publisher.Country,
+            FoundedYear = publisher.FoundedYear,
+            Website = publisher.Website,
+            Description = publisher.Description
+        };
+        isEditing = true;
+    }
+
+    private void CancelEdit()
+    {
+        newPublisher = new Publisher();
+        isEditing = false;
+    }
+
+    private void AskDelete(int id)
+    {
+        publisherIdToDelete = id;
+    }
+
+    private async Task ConfirmDelete(int id)
+    {
+        await Repository.DeleteAsync(id);
+        publisherIdToDelete = null;
+
+        if (isEditing && newPublisher.Id == id)
+        {
+            newPublisher = new Publisher();
+            isEditing = false;
+        }
+
+        await LoadPublishers();
+    }
+
+    private void CancelDelete()
+    {
+        publisherIdToDelete = null;
+    }
+}
